@@ -1,0 +1,19 @@
+{
+  "name": "campus-portal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Campus Portal using Express Router, role restrictions, and maintenance middleware.",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/portal.test.js",
+    "screenshots": "node scripts/capture-screenshots.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
