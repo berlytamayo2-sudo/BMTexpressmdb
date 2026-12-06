@@ -3,7 +3,9 @@ require("dotenv").config();
 const express = require("express");
 const path = require("path");
 const connectDB = require("./config/database");
+const authRoutes = require("./routes/authRoutes");
 const studentRoutes = require("./routes/studentRoutes");
+const teacherRoutes = require("./routes/teacherRoutes");
 const errorHandler = require("./middleware/errorHandler");
 
 const app = express();
@@ -18,7 +20,7 @@ app.get("/", (req, res) => {
         return res.sendFile(path.join(__dirname, "public", "index.html"));
     }
     res.json({
-        message: "Student Management API is running"
+        message: "Student & Teacher Management API is running"
     });
 });
 
@@ -28,8 +30,14 @@ app.get("/home", (req, res) => {
     res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
+// AUTH ROUTES
+app.use("/api/auth", authRoutes);
+
 // STUDENT ROUTES
 app.use("/api/students", studentRoutes);
+
+// TEACHER ROUTES
+app.use("/api/teachers", teacherRoutes);
 
 // INVALID ROUTES (404)
 app.use((req, res, next) => {

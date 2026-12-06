@@ -16,7 +16,7 @@ exports.createStudent = async (req, res, next) => {
 // GET ALL STUDENTS
 exports.getStudents = async (req, res, next) => {
     try {
-        const students = await Student.find();
+        const students = await Student.find().sort({ createdAt: -1 });
         res.status(200).json({
             count: students.length,
             data: students
@@ -50,7 +50,7 @@ exports.updateStudent = async (req, res, next) => {
             req.params.id,
             req.body,
             {
-                new: true,
+                returnDocument: "after",
                 runValidators: true
             }
         );
