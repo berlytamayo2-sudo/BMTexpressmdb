@@ -8,12 +8,13 @@ let activeSection = "students";
 let students = [];
 let studentSearchQuery = "";
 let editingStudentId = null;
-let studentBusy = false;
 
 let teachers = [];
 let teacherSearchQuery = "";
 let editingTeacherId = null;
-let teacherBusy = false;
+
+let pendingDelete = null; // { type: 'student'|'teacher', record }
+let viewedRecord = null;  // { type: 'student'|'teacher', record }
 
 // ================= DOM ELEMENTS =================
 const authView = document.querySelector("#auth-view");
@@ -32,23 +33,31 @@ const regStudentFields = document.querySelector("#reg-student-fields");
 const regTeacherFields = document.querySelector("#reg-teacher-fields");
 const roleCards = document.querySelectorAll(".role-card");
 
-// Dashboard nav & stats
+// Dashboard header, nav & stats
 const navTabs = document.querySelectorAll(".nav-tab");
 const navStudentCount = document.querySelector("#nav-student-count");
 const navTeacherCount = document.querySelector("#nav-teacher-count");
 const statStudents = document.querySelector("#stat-students");
 const statTeachers = document.querySelector("#stat-teachers");
+const statDepartments = document.querySelector("#stat-departments");
 const statRole = document.querySelector("#stat-role");
 const statEmail = document.querySelector("#stat-email");
 const userAvatar = document.querySelector("#user-avatar");
 const userNameEl = document.querySelector("#user-name");
 const userRoleBadge = document.querySelector("#user-role-badge");
-const welcomeHeading = document.querySelector("#welcome-heading");
+const sectionEyebrow = document.querySelector("#section-eyebrow");
+const sectionHeading = document.querySelector("#section-heading");
+const sectionIntro = document.querySelector("#section-intro");
+const btnOpenAdd = document.querySelector("#btn-open-add");
+const btnRefresh = document.querySelector("#btn-refresh");
+const btnExportCsv = document.querySelector("#btn-export-csv");
 const logoutButton = document.querySelector("#logout-button");
 
 // Student elements
 const studentsPanel = document.querySelector("#students-panel");
+const studentModal = document.querySelector("#student-modal");
 const studentForm = document.querySelector("#student-form");
+const studentModalError = document.querySelector("#student-modal-error");
 const nameInput = document.querySelector("#name");
 const emailInput = document.querySelector("#email");
 const courseInput = document.querySelector("#course");
@@ -56,14 +65,14 @@ const yearLevelInput = document.querySelector("#yearLevel");
 const studentList = document.querySelector("#student-list");
 const studentMessage = document.querySelector("#message");
 const saveButton = document.querySelector("#save-button");
-const cancelButton = document.querySelector("#cancel-button");
-const studentModePill = document.querySelector("#student-mode-pill");
 const studentSearchInput = document.querySelector("#student-search");
 const studentClearSearch = document.querySelector("#student-clear-search");
 
 // Teacher elements
 const teachersPanel = document.querySelector("#teachers-panel");
+const teacherModal = document.querySelector("#teacher-modal");
 const teacherForm = document.querySelector("#teacher-form");
+const teacherModalError = document.querySelector("#teacher-modal-error");
 const teacherNameInput = document.querySelector("#teacher-name");
 const teacherEmailInput = document.querySelector("#teacher-email");
 const teacherDeptInput = document.querySelector("#teacher-department");
@@ -71,10 +80,28 @@ const teacherSubjectInput = document.querySelector("#teacher-subject");
 const teacherList = document.querySelector("#teacher-list");
 const teacherMessage = document.querySelector("#teacher-message");
 const teacherSaveButton = document.querySelector("#teacher-save-button");
-const teacherCancelButton = document.querySelector("#teacher-cancel-button");
-const teacherModePill = document.querySelector("#teacher-mode-pill");
 const teacherSearchInput = document.querySelector("#teacher-search");
 const teacherClearSearch = document.querySelector("#teacher-clear-search");
+
+// View & Delete Modals
+const viewModal = document.querySelector("#view-modal");
+const viewAvatar = document.querySelector("#view-avatar");
+const viewName = document.querySelector("#view-name");
+const viewBadge = document.querySelector("#view-badge");
+const viewSubtitle = document.querySelector("#view-subtitle");
+const viewId = document.querySelector("#view-id");
+const viewEmail = document.querySelector("#view-email");
+const viewExtraLabel = document.querySelector("#view-extra-label");
+const viewExtraValue = document.querySelector("#view-extra-value");
+const viewCreated = document.querySelector("#view-created");
+const viewUpdated = document.querySelector("#view-updated");
+const viewEditButton = document.querySelector("#view-edit-button");
+
+const deleteModal = document.querySelector("#delete-modal");
+const deleteTitle = document.querySelector("#delete-title");
+const deleteDesc = document.querySelector("#delete-desc");
+const deleteKeepButton = document.querySelector("#delete-keep-button");
+const deleteConfirmButton = document.querySelector("#delete-confirm-button");
 
 // ================= HELPERS =================
 function getInitials(fullName = "") {
@@ -82,6 +109,13 @@ function getInitials(fullName = "") {
     if (parts.length === 0) return "?";
     if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function formatDate(isoString) {
+    if (!isoString) return "N/A";
+    const date = new Date(isoString);
+    if (Number.isNaN(date.getTime())) return "N/A";
+    return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
 function setBanner(el, text, variant = "info") {
@@ -96,6 +130,23 @@ function setBanner(el, text, variant = "info") {
     if (variant === "success") el.classList.add("success");
 }
 
+function openModal(modal) {
+    modal.hidden = false;
+    document.body.style.overflow = "hidden";
+}
+
+function closeModal(modal) {
+    modal.hidden = true;
+    if (
+        studentModal.hidden &&
+        teacherModal.hidden &&
+        viewModal.hidden &&
+        deleteModal.hidden
+    ) {
+        document.body.style.overflow = "";
+    }
+}
+
 async function request(url, options = {}) {
     const headers = { ...(options.headers || {}) };
     if (authToken) {
@@ -108,6 +159,28 @@ async function request(url, options = {}) {
     }
     return data;
 }
+
+// Modal close listeners
+document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+        const modal = document.getElementById(btn.dataset.closeModal);
+        if (modal) closeModal(modal);
+    });
+});
+
+[studentModal, teacherModal, viewModal, deleteModal].forEach((modal) => {
+    modal.addEventListener("click", (event) => {
+        if (event.target === modal) closeModal(modal);
+    });
+});
+
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+        [studentModal, teacherModal, viewModal, deleteModal].forEach((m) => {
+            if (!m.hidden) closeModal(m);
+        });
+    }
+});
 
 // ================= AUTH UI LOGIC =================
 function switchAuthTab(mode) {
@@ -152,24 +225,14 @@ async function enterDashboard(user) {
     authView.hidden = true;
     dashboardView.hidden = false;
 
-    const firstName = user.name.trim().split(/\s+/)[0] || user.name;
-    welcomeHeading.innerHTML = `Welcome, ${escapeHtml(firstName)}<span>.</span>`;
     userAvatar.textContent = getInitials(user.name);
     userNameEl.textContent = user.name;
     userRoleBadge.textContent = user.role === "teacher" ? "Teacher" : "Student";
     statRole.textContent = user.role === "teacher" ? "Teacher" : "Student";
     statEmail.textContent = user.email;
 
-    // Default tab matches the signed-in user's role so teachers immediately see Teachers, students see Students
     switchDashboardSection(user.role === "teacher" ? "teachers" : "students");
-
     await Promise.all([loadStudents(), loadTeachers()]);
-}
-
-function escapeHtml(text) {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
 }
 
 function signOut() {
@@ -184,7 +247,6 @@ function signOut() {
     setBanner(authMessage, "You have been signed out.", "info");
 }
 
-// Auth event listeners
 tabLogin.addEventListener("click", () => switchAuthTab("login"));
 tabRegister.addEventListener("click", () => switchAuthTab("register"));
 document.querySelector("#switch-to-register").addEventListener("click", () => switchAuthTab("register"));
@@ -270,7 +332,7 @@ registerForm.addEventListener("submit", async (event) => {
 
 logoutButton.addEventListener("click", signOut);
 
-// ================= DASHBOARD NAVIGATION =================
+// ================= DASHBOARD NAVIGATION & TOOLBAR =================
 function switchDashboardSection(section) {
     activeSection = section;
     const isStudents = section === "students";
@@ -280,6 +342,18 @@ function switchDashboardSection(section) {
     navTabs.forEach((tab) => {
         tab.classList.toggle("active", tab.dataset.section === section);
     });
+
+    if (isStudents) {
+        sectionEyebrow.textContent = "STUDENT MANAGEMENT";
+        sectionHeading.innerHTML = "Student directory<span>.</span>";
+        sectionIntro.textContent = "Add, view, edit, and organize student records, courses, and year levels.";
+        btnOpenAdd.textContent = "+ Add Student";
+    } else {
+        sectionEyebrow.textContent = "TEACHER MANAGEMENT";
+        sectionHeading.innerHTML = "Teacher directory<span>.</span>";
+        sectionIntro.textContent = "Add, edit, and organize faculty records, departments, and subjects handled.";
+        btnOpenAdd.textContent = "+ Add Teacher";
+    }
 }
 
 navTabs.forEach((tab) => {
@@ -290,22 +364,72 @@ document.querySelectorAll("[data-jump]").forEach((btn) => {
     btn.addEventListener("click", () => switchDashboardSection(btn.dataset.jump));
 });
 
-// ================= STUDENTS CRUD =================
-function resetStudentForm() {
-    editingStudentId = null;
-    studentForm.reset();
-    document.querySelector("#form-title").textContent = "Add a student";
-    saveButton.textContent = "Add Student";
-    cancelButton.hidden = true;
-    studentModePill.textContent = "New Record";
-    studentModePill.classList.remove("editing");
-}
+btnOpenAdd.addEventListener("click", () => {
+    if (activeSection === "students") {
+        openStudentModal();
+    } else {
+        openTeacherModal();
+    }
+});
 
-function setStudentBusy(value) {
-    studentBusy = value;
-    studentsPanel.querySelectorAll("button, input").forEach((el) => {
-        el.disabled = value;
-    });
+btnRefresh.addEventListener("click", async () => {
+    btnRefresh.disabled = true;
+    await Promise.all([loadStudents(), loadTeachers()]);
+    const targetBanner = activeSection === "students" ? studentMessage : teacherMessage;
+    setBanner(targetBanner, "Directory refreshed from MongoDB.", "success");
+    btnRefresh.disabled = false;
+});
+
+btnExportCsv.addEventListener("click", () => {
+    const isStudents = activeSection === "students";
+    const rows = isStudents ? students : teachers;
+    if (!rows.length) {
+        setBanner(isStudents ? studentMessage : teacherMessage, "Nothing to export yet.", "info");
+        return;
+    }
+    const headers = isStudents
+        ? ["ID", "Name", "Email", "Course", "YearLevel"]
+        : ["ID", "Name", "Email", "Department", "Subject"];
+    const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+    const lines = [
+        headers.join(","),
+        ...rows.map((r) =>
+            (isStudents
+                ? [r._id, r.name, r.email, r.course, r.yearLevel]
+                : [r._id, r.name, r.email, r.department, r.subject]
+            ).map(escapeCsv).join(",")
+        )
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = isStudents ? "bmt-students.csv" : "bmt-teachers.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+});
+
+// ================= STUDENTS CRUD =================
+function openStudentModal(student = null) {
+    setBanner(studentModalError, "");
+    studentForm.reset();
+    if (student) {
+        editingStudentId = student._id;
+        nameInput.value = student.name || "";
+        emailInput.value = student.email || "";
+        courseInput.value = student.course || "";
+        yearLevelInput.value = student.yearLevel || "";
+        document.querySelector("#form-title").textContent = "Edit student";
+        document.querySelector("#student-modal-sub").textContent = "Update the student details below and save your changes.";
+        saveButton.textContent = "Save Changes";
+    } else {
+        editingStudentId = null;
+        document.querySelector("#form-title").textContent = "Add a student";
+        document.querySelector("#student-modal-sub").textContent = "Register a student's course, year level, and email.";
+        saveButton.textContent = "Add Student";
+    }
+    openModal(studentModal);
+    nameInput.focus();
 }
 
 async function loadStudents() {
@@ -314,7 +438,7 @@ async function loadStudents() {
         students = result.data || [];
         renderStudents();
         if (studentMessage.textContent === "Loading students…") {
-            setBanner(studentMessage, "Ready to manage student records.", "info");
+            setBanner(studentMessage, `Showing ${students.length} registered ${students.length === 1 ? "student" : "students"}.`, "info");
         }
     } catch (error) {
         setBanner(studentMessage, error.message, "error");
@@ -340,22 +464,26 @@ function renderStudents() {
     emptyState.hidden = matches.length > 0;
     emptyState.textContent =
         students.length === 0
-            ? "No students yet. Add your first student using the form above."
-            : "No students match your search. Try a different name, email, course, or year level.";
+            ? 'No students yet. Click "+ Add Student" to register your first student.'
+            : "No students match your search.";
 
     for (const student of matches) {
         const row = document.createElement("tr");
 
-        // Name cell with avatar
         const nameTd = document.createElement("td");
         const nameWrap = document.createElement("div");
         nameWrap.className = "name-cell";
         const avatar = document.createElement("span");
         avatar.className = "row-avatar";
         avatar.textContent = getInitials(student.name);
-        const nameSpan = document.createElement("span");
-        nameSpan.textContent = student.name;
-        nameWrap.append(avatar, nameSpan);
+        const stack = document.createElement("div");
+        stack.className = "name-stack";
+        const strong = document.createElement("strong");
+        strong.textContent = student.name;
+        const small = document.createElement("small");
+        small.textContent = `Added ${formatDate(student.createdAt)}`;
+        stack.append(strong, small);
+        nameWrap.append(avatar, stack);
         nameTd.append(nameWrap);
 
         const emailTd = document.createElement("td");
@@ -373,106 +501,66 @@ function renderStudents() {
         const actionsTd = document.createElement("td");
         actionsTd.className = "actions-cell";
 
+        const viewBtn = document.createElement("button");
+        viewBtn.type = "button";
+        viewBtn.textContent = "View";
+        viewBtn.className = "view-button";
+        viewBtn.addEventListener("click", () => viewRecordById("student", student._id));
+
         const editBtn = document.createElement("button");
         editBtn.type = "button";
         editBtn.textContent = "Edit";
         editBtn.className = "edit-button";
-        editBtn.setAttribute("aria-label", `Edit ${student.name}`);
-        editBtn.disabled = studentBusy;
-        editBtn.addEventListener("click", () => editStudent(student));
+        editBtn.addEventListener("click", () => editStudent(student._id));
 
         const deleteBtn = document.createElement("button");
         deleteBtn.type = "button";
         deleteBtn.textContent = "Delete";
         deleteBtn.className = "delete-button";
-        deleteBtn.setAttribute("aria-label", `Delete ${student.name}`);
-        deleteBtn.disabled = studentBusy;
-        deleteBtn.addEventListener("click", () => deleteStudent(student));
+        deleteBtn.addEventListener("click", () => openDeleteModal("student", student));
 
-        actionsTd.append(editBtn, deleteBtn);
+        actionsTd.append(viewBtn, editBtn, deleteBtn);
         row.append(nameTd, emailTd, courseTd, yearTd, actionsTd);
         studentList.append(row);
     }
 }
 
-async function editStudent(student) {
-    if (studentBusy) return;
-    setStudentBusy(true);
+async function editStudent(id) {
     try {
-        const result = await request(`/api/students/${student._id}`);
-        const current = result.data;
-        editingStudentId = current._id;
-        nameInput.value = current.name;
-        emailInput.value = current.email || "";
-        courseInput.value = current.course;
-        yearLevelInput.value = current.yearLevel || "";
-        document.querySelector("#form-title").textContent = "Edit student";
-        saveButton.textContent = "Update Student";
-        cancelButton.hidden = false;
-        studentModePill.textContent = "Editing Mode";
-        studentModePill.classList.add("editing");
-        setBanner(studentMessage, `Editing ${current.name}. Update the fields and save your changes.`, "info");
+        const result = await request(`/api/students/${id}`);
+        openStudentModal(result.data);
     } catch (error) {
         setBanner(studentMessage, error.message, "error");
-    } finally {
-        setStudentBusy(false);
-    }
-    nameInput.focus();
-}
-
-async function deleteStudent(student) {
-    if (studentBusy || !window.confirm(`Delete student "${student.name}"?`)) return;
-    setStudentBusy(true);
-    try {
-        const result = await request(`/api/students/${student._id}`, { method: "DELETE" });
-        if (editingStudentId === student._id) resetStudentForm();
-        setBanner(studentMessage, result.message, "success");
-        await loadStudents();
-    } catch (error) {
-        setBanner(studentMessage, error.message, "error");
-    } finally {
-        setStudentBusy(false);
     }
 }
 
 studentForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (studentBusy) return;
+    const payload = {
+        name: nameInput.value.trim(),
+        email: emailInput.value.trim(),
+        course: courseInput.value.trim(),
+        yearLevel: Number(yearLevelInput.value)
+    };
 
-    const name = nameInput.value.trim();
-    const email = emailInput.value.trim();
-    const course = courseInput.value.trim();
-    const yearLevel = Number(yearLevelInput.value);
-
-    if (!name || !email || !course || !yearLevel) {
-        setBanner(studentMessage, "Name, email, course, and year level are required.", "error");
-        return;
-    }
-
-    setStudentBusy(true);
+    saveButton.disabled = true;
+    setBanner(studentModalError, "");
     try {
         const isEdit = editingStudentId !== null;
         const url = isEdit ? `/api/students/${editingStudentId}` : "/api/students";
-        const method = isEdit ? "PUT" : "POST";
-
         const result = await request(url, {
-            method,
+            method: isEdit ? "PUT" : "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name, email, course, yearLevel })
+            body: JSON.stringify(payload)
         });
-        resetStudentForm();
+        closeModal(studentModal);
         setBanner(studentMessage, result.message, "success");
         await loadStudents();
     } catch (error) {
-        setBanner(studentMessage, error.message, "error");
+        setBanner(studentModalError, error.message, "error");
     } finally {
-        setStudentBusy(false);
+        saveButton.disabled = false;
     }
-});
-
-cancelButton.addEventListener("click", () => {
-    resetStudentForm();
-    setBanner(studentMessage, "Edit cancelled. You can add a new student.", "info");
 });
 
 document.querySelector("#student-search-form").addEventListener("submit", (event) => {
@@ -493,21 +581,26 @@ studentClearSearch.addEventListener("click", () => {
 });
 
 // ================= TEACHERS CRUD =================
-function resetTeacherForm() {
-    editingTeacherId = null;
+function openTeacherModal(teacher = null) {
+    setBanner(teacherModalError, "");
     teacherForm.reset();
-    document.querySelector("#teacher-form-title").textContent = "Add a teacher";
-    teacherSaveButton.textContent = "Add Teacher";
-    teacherCancelButton.hidden = true;
-    teacherModePill.textContent = "New Record";
-    teacherModePill.classList.remove("editing");
-}
-
-function setTeacherBusy(value) {
-    teacherBusy = value;
-    teachersPanel.querySelectorAll("button, input").forEach((el) => {
-        el.disabled = value;
-    });
+    if (teacher) {
+        editingTeacherId = teacher._id;
+        teacherNameInput.value = teacher.name || "";
+        teacherEmailInput.value = teacher.email || "";
+        teacherDeptInput.value = teacher.department || "";
+        teacherSubjectInput.value = teacher.subject || "";
+        document.querySelector("#teacher-form-title").textContent = "Edit teacher";
+        document.querySelector("#teacher-modal-sub").textContent = "Update the teacher details below and save your changes.";
+        teacherSaveButton.textContent = "Save Changes";
+    } else {
+        editingTeacherId = null;
+        document.querySelector("#teacher-form-title").textContent = "Add a teacher";
+        document.querySelector("#teacher-modal-sub").textContent = "Register a teacher's department, subject handled, and email.";
+        teacherSaveButton.textContent = "Add Teacher";
+    }
+    openModal(teacherModal);
+    teacherNameInput.focus();
 }
 
 async function loadTeachers() {
@@ -516,7 +609,7 @@ async function loadTeachers() {
         teachers = result.data || [];
         renderTeachers();
         if (teacherMessage.textContent === "Loading teachers…") {
-            setBanner(teacherMessage, "Ready to manage teacher records.", "info");
+            setBanner(teacherMessage, `Showing ${teachers.length} registered ${teachers.length === 1 ? "teacher" : "teachers"}.`, "info");
         }
     } catch (error) {
         setBanner(teacherMessage, error.message, "error");
@@ -530,8 +623,11 @@ function renderTeachers() {
             .some((val) => String(val ?? "").toLowerCase().includes(query))
     );
 
+    const uniqueDepts = new Set(teachers.map((t) => (t.department || "").trim().toLowerCase()).filter(Boolean));
     navTeacherCount.textContent = teachers.length;
     statTeachers.textContent = teachers.length;
+    statDepartments.textContent = `${uniqueDepts.size} active ${uniqueDepts.size === 1 ? "department" : "departments"}`;
+
     document.querySelector("#teacher-count").textContent = query
         ? `${matches.length} of ${teachers.length} teachers`
         : `${teachers.length} ${teachers.length === 1 ? "teacher" : "teachers"}`;
@@ -542,8 +638,8 @@ function renderTeachers() {
     emptyState.hidden = matches.length > 0;
     emptyState.textContent =
         teachers.length === 0
-            ? "No teachers yet. Add your first teacher using the form above."
-            : "No teachers match your search. Try a different name, email, department, or subject.";
+            ? 'No teachers yet. Click "+ Add Teacher" to register your first teacher.'
+            : "No teachers match your search.";
 
     for (const teacher of matches) {
         const row = document.createElement("tr");
@@ -554,126 +650,92 @@ function renderTeachers() {
         const avatar = document.createElement("span");
         avatar.className = "row-avatar teacher-avatar";
         avatar.textContent = getInitials(teacher.name);
-        const nameSpan = document.createElement("span");
-        nameSpan.textContent = teacher.name;
-        nameWrap.append(avatar, nameSpan);
+        const stack = document.createElement("div");
+        stack.className = "name-stack";
+        const strong = document.createElement("strong");
+        strong.textContent = teacher.name;
+        const small = document.createElement("small");
+        small.textContent = `Added ${formatDate(teacher.createdAt)}`;
+        stack.append(strong, small);
+        nameWrap.append(avatar, stack);
         nameTd.append(nameWrap);
+
+        const deptTd = document.createElement("td");
+        const deptStack = document.createElement("div");
+        deptStack.className = "name-stack";
+        const deptStrong = document.createElement("strong");
+        deptStrong.textContent = teacher.department;
+        const subjSmall = document.createElement("small");
+        subjSmall.textContent = teacher.subject;
+        deptStack.append(deptStrong, subjSmall);
+        deptTd.append(deptStack);
 
         const emailTd = document.createElement("td");
         emailTd.textContent = teacher.email;
 
-        const deptTd = document.createElement("td");
-        const deptPill = document.createElement("span");
-        deptPill.className = "pill-tag dept-tag";
-        deptPill.textContent = teacher.department;
-        deptTd.append(deptPill);
-
-        const subjectTd = document.createElement("td");
-        subjectTd.textContent = teacher.subject;
-
         const actionsTd = document.createElement("td");
         actionsTd.className = "actions-cell";
+
+        const viewBtn = document.createElement("button");
+        viewBtn.type = "button";
+        viewBtn.textContent = "View";
+        viewBtn.className = "view-button";
+        viewBtn.addEventListener("click", () => viewRecordById("teacher", teacher._id));
 
         const editBtn = document.createElement("button");
         editBtn.type = "button";
         editBtn.textContent = "Edit";
         editBtn.className = "edit-button";
-        editBtn.setAttribute("aria-label", `Edit ${teacher.name}`);
-        editBtn.disabled = teacherBusy;
-        editBtn.addEventListener("click", () => editTeacher(teacher));
+        editBtn.addEventListener("click", () => editTeacher(teacher._id));
 
         const deleteBtn = document.createElement("button");
         deleteBtn.type = "button";
         deleteBtn.textContent = "Delete";
         deleteBtn.className = "delete-button";
-        deleteBtn.setAttribute("aria-label", `Delete ${teacher.name}`);
-        deleteBtn.disabled = teacherBusy;
-        deleteBtn.addEventListener("click", () => deleteTeacher(teacher));
+        deleteBtn.addEventListener("click", () => openDeleteModal("teacher", teacher));
 
-        actionsTd.append(editBtn, deleteBtn);
-        row.append(nameTd, emailTd, deptTd, subjectTd, actionsTd);
+        actionsTd.append(viewBtn, editBtn, deleteBtn);
+        row.append(nameTd, deptTd, emailTd, actionsTd);
         teacherList.append(row);
     }
 }
 
-async function editTeacher(teacher) {
-    if (teacherBusy) return;
-    setTeacherBusy(true);
+async function editTeacher(id) {
     try {
-        const result = await request(`/api/teachers/${teacher._id}`);
-        const current = result.data;
-        editingTeacherId = current._id;
-        teacherNameInput.value = current.name;
-        teacherEmailInput.value = current.email || "";
-        teacherDeptInput.value = current.department;
-        teacherSubjectInput.value = current.subject;
-        document.querySelector("#teacher-form-title").textContent = "Edit teacher";
-        teacherSaveButton.textContent = "Update Teacher";
-        teacherCancelButton.hidden = false;
-        teacherModePill.textContent = "Editing Mode";
-        teacherModePill.classList.add("editing");
-        setBanner(teacherMessage, `Editing ${current.name}. Update the fields and save your changes.`, "info");
+        const result = await request(`/api/teachers/${id}`);
+        openTeacherModal(result.data);
     } catch (error) {
         setBanner(teacherMessage, error.message, "error");
-    } finally {
-        setTeacherBusy(false);
-    }
-    teacherNameInput.focus();
-}
-
-async function deleteTeacher(teacher) {
-    if (teacherBusy || !window.confirm(`Delete teacher "${teacher.name}"?`)) return;
-    setTeacherBusy(true);
-    try {
-        const result = await request(`/api/teachers/${teacher._id}`, { method: "DELETE" });
-        if (editingTeacherId === teacher._id) resetTeacherForm();
-        setBanner(teacherMessage, result.message, "success");
-        await loadTeachers();
-    } catch (error) {
-        setBanner(teacherMessage, error.message, "error");
-    } finally {
-        setTeacherBusy(false);
     }
 }
 
 teacherForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (teacherBusy) return;
+    const payload = {
+        name: teacherNameInput.value.trim(),
+        email: teacherEmailInput.value.trim(),
+        department: teacherDeptInput.value.trim(),
+        subject: teacherSubjectInput.value.trim()
+    };
 
-    const name = teacherNameInput.value.trim();
-    const email = teacherEmailInput.value.trim();
-    const department = teacherDeptInput.value.trim();
-    const subject = teacherSubjectInput.value.trim();
-
-    if (!name || !email || !department || !subject) {
-        setBanner(teacherMessage, "Name, email, department, and subject are required.", "error");
-        return;
-    }
-
-    setTeacherBusy(true);
+    teacherSaveButton.disabled = true;
+    setBanner(teacherModalError, "");
     try {
         const isEdit = editingTeacherId !== null;
         const url = isEdit ? `/api/teachers/${editingTeacherId}` : "/api/teachers";
-        const method = isEdit ? "PUT" : "POST";
-
         const result = await request(url, {
-            method,
+            method: isEdit ? "PUT" : "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name, email, department, subject })
+            body: JSON.stringify(payload)
         });
-        resetTeacherForm();
+        closeModal(teacherModal);
         setBanner(teacherMessage, result.message, "success");
         await loadTeachers();
     } catch (error) {
-        setBanner(teacherMessage, error.message, "error");
+        setBanner(teacherModalError, error.message, "error");
     } finally {
-        setTeacherBusy(false);
+        teacherSaveButton.disabled = false;
     }
-});
-
-teacherCancelButton.addEventListener("click", () => {
-    resetTeacherForm();
-    setBanner(teacherMessage, "Edit cancelled. You can add a new teacher.", "info");
 });
 
 document.querySelector("#teacher-search-form").addEventListener("submit", (event) => {
@@ -691,6 +753,98 @@ teacherClearSearch.addEventListener("click", () => {
     teacherSearchInput.value = "";
     teacherSearchQuery = "";
     renderTeachers();
+});
+
+// ================= VIEW BY ID MODAL =================
+async function viewRecordById(type, id) {
+    const endpoint = type === "teacher" ? `/api/teachers/${id}` : `/api/students/${id}`;
+    const banner = type === "teacher" ? teacherMessage : studentMessage;
+    try {
+        const result = await request(endpoint);
+        const rec = result.data;
+        viewedRecord = { type, record: rec };
+
+        viewAvatar.textContent = getInitials(rec.name);
+        viewAvatar.classList.toggle("teacher-avatar", type === "teacher");
+        viewName.textContent = rec.name;
+        viewId.textContent = rec._id;
+        viewEmail.textContent = rec.email;
+        viewCreated.textContent = formatDate(rec.createdAt);
+        viewUpdated.textContent = formatDate(rec.updatedAt);
+
+        if (type === "teacher") {
+            viewBadge.textContent = rec.subject;
+            viewBadge.classList.add("dept-tag");
+            viewSubtitle.textContent = rec.department;
+            viewExtraLabel.textContent = "SUBJECT HANDLED";
+            viewExtraValue.textContent = rec.subject;
+            viewEditButton.textContent = "Edit Teacher";
+        } else {
+            viewBadge.textContent = `Year ${rec.yearLevel}`;
+            viewBadge.classList.remove("dept-tag");
+            viewSubtitle.textContent = rec.course;
+            viewExtraLabel.textContent = "COURSE";
+            viewExtraValue.textContent = rec.course;
+            viewEditButton.textContent = "Edit Student";
+        }
+
+        openModal(viewModal);
+    } catch (error) {
+        setBanner(banner, error.message, "error");
+    }
+}
+
+viewEditButton.addEventListener("click", () => {
+    if (!viewedRecord) return;
+    const { type, record } = viewedRecord;
+    closeModal(viewModal);
+    if (type === "teacher") {
+        openTeacherModal(record);
+    } else {
+        openStudentModal(record);
+    }
+});
+
+// ================= DELETE CONFIRMATION MODAL =================
+function openDeleteModal(type, record) {
+    pendingDelete = { type, record };
+    if (type === "teacher") {
+        deleteTitle.textContent = "Remove teacher record?";
+        deleteDesc.textContent = `${record.name} (${record.department}) will be removed from the teacher list.`;
+        deleteKeepButton.textContent = "Keep Teacher";
+        deleteConfirmButton.textContent = "Delete Teacher";
+    } else {
+        deleteTitle.textContent = "Remove student record?";
+        deleteDesc.textContent = `${record.name} (${record.course}) will be removed from the student list.`;
+        deleteKeepButton.textContent = "Keep Student";
+        deleteConfirmButton.textContent = "Delete Student";
+    }
+    openModal(deleteModal);
+}
+
+deleteConfirmButton.addEventListener("click", async () => {
+    if (!pendingDelete) return;
+    const { type, record } = pendingDelete;
+    const endpoint = type === "teacher" ? `/api/teachers/${record._id}` : `/api/students/${record._id}`;
+    const banner = type === "teacher" ? teacherMessage : studentMessage;
+
+    deleteConfirmButton.disabled = true;
+    try {
+        const result = await request(endpoint, { method: "DELETE" });
+        closeModal(deleteModal);
+        pendingDelete = null;
+        setBanner(banner, result.message, "success");
+        if (type === "teacher") {
+            await loadTeachers();
+        } else {
+            await loadStudents();
+        }
+    } catch (error) {
+        closeModal(deleteModal);
+        setBanner(banner, error.message, "error");
+    } finally {
+        deleteConfirmButton.disabled = false;
+    }
 });
 
 // ================= BOOTSTRAP SESSION =================

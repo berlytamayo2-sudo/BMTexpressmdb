@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BMTexpress | Student & Teacher Management Portal</title>
+    <title>BMTexpress | Student &amp; Teacher Management Portal</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -42,7 +42,7 @@
                         </span>
                         <div>
                             <strong>Complete Student &amp; Teacher CRUD</strong>
-                            <span>Create, search, edit, and delete records seamlessly</span>
+                            <span>Create, view by ID, search, edit, and delete records</span>
                         </div>
                     </li>
                     <li>
@@ -69,7 +69,7 @@
                 <form id="login-form" class="auth-form">
                     <div class="auth-form-header">
                         <h2>Welcome back</h2>
-                        <p>Let's go Sign in with your Student or Teacher account to continue.</p>
+                        <p>Sign in with your Student or Teacher account to continue.</p>
                     </div>
 
                     <div class="field">
@@ -85,7 +85,7 @@
                         </div>
                     </div>
 
-                    <button type="submit" id="login-submit" class="btn-primary btn-full">Let's Go Sign In</button>
+                    <button type="submit" id="login-submit" class="btn-primary btn-full">Sign In</button>
 
                     <p class="auth-switch">
                         New here? <button type="button" id="switch-to-register" class="link-btn">Create a Student or Teacher account</button>
@@ -209,9 +209,14 @@
         <main class="dashboard-main">
             <section class="page-header">
                 <div>
-                    <p class="eyebrow">ACADEMIC DIRECTORY &amp; CRUD</p>
-                    <h1 id="welcome-heading">Manage your campus records<span>.</span></h1>
-                    <p class="intro">Add, search, update, and remove both Student and Teacher records in real time.</p>
+                    <p id="section-eyebrow" class="eyebrow">STUDENT MANAGEMENT</p>
+                    <h1 id="section-heading">Student directory<span>.</span></h1>
+                    <p id="section-intro" class="intro">Add, view, edit, and organize student records, courses, and year levels.</p>
+                </div>
+                <div class="header-actions">
+                    <button type="button" id="btn-export-csv" class="btn-outline">Export CSV</button>
+                    <button type="button" id="btn-refresh" class="btn-outline">Refresh</button>
+                    <button type="button" id="btn-open-add" class="btn-primary">+ Add Student</button>
                 </div>
             </section>
 
@@ -224,6 +229,7 @@
                     <div class="stat-body">
                         <span class="stat-label">Total Students</span>
                         <strong id="stat-students" class="stat-value">0</strong>
+                        <span class="stat-sub">Registered student records</span>
                     </div>
                 </button>
 
@@ -234,6 +240,7 @@
                     <div class="stat-body">
                         <span class="stat-label">Total Teachers</span>
                         <strong id="stat-teachers" class="stat-value">0</strong>
+                        <span id="stat-departments" class="stat-sub">0 active departments</span>
                     </div>
                 </button>
 
@@ -242,62 +249,27 @@
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                     </div>
                     <div class="stat-body">
-                        <span class="stat-label">Signed-in Role</span>
+                        <span class="stat-label">Signed-in Account</span>
                         <strong id="stat-role" class="stat-value stat-text">Student</strong>
                         <span id="stat-email" class="stat-sub">Active session</span>
                     </div>
                 </div>
             </section>
 
-            <!-- ================= STUDENTS SECTION ================= -->
+            <!-- ================= STUDENTS DIRECTORY ================= -->
             <div id="students-panel" class="workspace">
-                <section class="card" aria-labelledby="form-title">
-                    <div class="card-heading">
-                        <div>
-                            <p class="eyebrow">STUDENT DETAILS</p>
-                            <h2 id="form-title">Add a student</h2>
-                        </div>
-                        <span id="student-mode-pill" class="mode-pill">New Record</span>
-                    </div>
-
-                    <form id="student-form">
-                        <div class="form-fields">
-                            <div class="field">
-                                <label for="name">Full Name</label>
-                                <input id="name" name="name" type="text" placeholder="Enter student name" maxlength="100" required>
-                            </div>
-                            <div class="field">
-                                <label for="email">Email</label>
-                                <input id="email" name="email" type="email" placeholder="Enter email address" required>
-                            </div>
-                            <div class="field">
-                                <label for="course">Course</label>
-                                <input id="course" name="course" type="text" placeholder="e.g. BSIT" maxlength="100" required>
-                            </div>
-                            <div class="field">
-                                <label for="yearLevel">Year Level</label>
-                                <input id="yearLevel" name="yearLevel" type="number" min="1" max="5" step="1" placeholder="1 - 5" required>
-                            </div>
-                        </div>
-                        <div class="form-actions">
-                            <button type="submit" id="save-button" class="btn-primary">Add Student</button>
-                            <button type="button" id="cancel-button" class="btn-secondary" hidden>Cancel Edit</button>
-                        </div>
-                    </form>
-                </section>
-
                 <section class="card" aria-labelledby="records-title">
                     <div class="records-heading">
                         <div>
-                            <p class="eyebrow">STUDENT DIRECTORY</p>
-                            <h2 id="records-title">Registered students</h2>
+                            <h2 id="records-title">Student directory</h2>
+                            <p class="card-sub">Manage enrolled students, courses, and year levels.</p>
                         </div>
                         <span id="student-count" class="badge">0 students</span>
                     </div>
 
                     <form id="student-search-form" class="search-bar" role="search">
                         <div class="search-controls">
-                            <input id="student-search" type="search" placeholder="Search students by name, email, course, or year level..." aria-controls="student-list" autocomplete="off">
+                            <input id="student-search" type="search" placeholder="Search student by name, email, course, or year level..." aria-controls="student-list" autocomplete="off">
                             <button id="search-button" type="submit" class="btn-primary">Search</button>
                             <button id="student-clear-search" type="button" class="btn-secondary" hidden>Clear</button>
                         </div>
@@ -319,59 +291,24 @@
                             <tbody id="student-list"></tbody>
                         </table>
                     </div>
-                    <p id="empty-state" class="empty-state" hidden>No students yet. Add your first student using the form above.</p>
+                    <p id="empty-state" class="empty-state" hidden>No students yet. Click "+ Add Student" to register your first student.</p>
                 </section>
             </div>
 
-            <!-- ================= TEACHERS SECTION ================= -->
+            <!-- ================= TEACHERS DIRECTORY ================= -->
             <div id="teachers-panel" class="workspace" hidden>
-                <section class="card" aria-labelledby="teacher-form-title">
-                    <div class="card-heading">
-                        <div>
-                            <p class="eyebrow">TEACHER DETAILS</p>
-                            <h2 id="teacher-form-title">Add a teacher</h2>
-                        </div>
-                        <span id="teacher-mode-pill" class="mode-pill">New Record</span>
-                    </div>
-
-                    <form id="teacher-form">
-                        <div class="form-fields">
-                            <div class="field">
-                                <label for="teacher-name">Full Name</label>
-                                <input id="teacher-name" name="name" type="text" placeholder="Enter teacher name" maxlength="100" required>
-                            </div>
-                            <div class="field">
-                                <label for="teacher-email">Email</label>
-                                <input id="teacher-email" name="email" type="email" placeholder="Enter email address" required>
-                            </div>
-                            <div class="field">
-                                <label for="teacher-department">Department</label>
-                                <input id="teacher-department" name="department" type="text" placeholder="e.g. Computer Studies" maxlength="100" required>
-                            </div>
-                            <div class="field">
-                                <label for="teacher-subject">Subject</label>
-                                <input id="teacher-subject" name="subject" type="text" placeholder="e.g. Elective 3" maxlength="100" required>
-                            </div>
-                        </div>
-                        <div class="form-actions">
-                            <button type="submit" id="teacher-save-button" class="btn-primary">Add Teacher</button>
-                            <button type="button" id="teacher-cancel-button" class="btn-secondary" hidden>Cancel Edit</button>
-                        </div>
-                    </form>
-                </section>
-
                 <section class="card" aria-labelledby="teacher-records-title">
                     <div class="records-heading">
                         <div>
-                            <p class="eyebrow">FACULTY DIRECTORY</p>
-                            <h2 id="teacher-records-title">Registered teachers</h2>
+                            <h2 id="teacher-records-title">Teacher directory</h2>
+                            <p class="card-sub">Manage faculty profiles, departments, and subjects handled.</p>
                         </div>
                         <span id="teacher-count" class="badge">0 teachers</span>
                     </div>
 
                     <form id="teacher-search-form" class="search-bar" role="search">
                         <div class="search-controls">
-                            <input id="teacher-search" type="search" placeholder="Search teachers by name, email, department, or subject..." aria-controls="teacher-list" autocomplete="off">
+                            <input id="teacher-search" type="search" placeholder="Search teacher by name, email, department, or subject..." aria-controls="teacher-list" autocomplete="off">
                             <button id="teacher-search-button" type="submit" class="btn-primary">Search</button>
                             <button id="teacher-clear-search" type="button" class="btn-secondary" hidden>Clear</button>
                         </div>
@@ -384,19 +321,171 @@
                             <thead>
                                 <tr>
                                     <th scope="col">Teacher</th>
-                                    <th scope="col">Email</th>
-                                    <th scope="col">Department</th>
-                                    <th scope="col">Subject</th>
+                                    <th scope="col">Department &amp; Subject</th>
+                                    <th scope="col">Email Address</th>
                                     <th scope="col" class="col-actions">Actions</th>
                                 </tr>
                             </thead>
                             <tbody id="teacher-list"></tbody>
                         </table>
                     </div>
-                    <p id="teacher-empty-state" class="empty-state" hidden>No teachers yet. Add your first teacher using the form above.</p>
+                    <p id="teacher-empty-state" class="empty-state" hidden>No teachers yet. Click "+ Add Teacher" to register your first teacher.</p>
                 </section>
             </div>
         </main>
+    </div>
+
+    <!-- ================= STUDENT ADD / EDIT MODAL ================= -->
+    <div id="student-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="form-title" hidden>
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <span class="modal-icon student-tint" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 2 3 3 6 3s6-1 6-3v-5"/></svg>
+                    </span>
+                    <div>
+                        <h2 id="form-title">Add a student</h2>
+                        <p id="student-modal-sub" class="modal-sub">Register a student's course, year level, and email.</p>
+                    </div>
+                </div>
+                <button type="button" class="modal-close" data-close-modal="student-modal" aria-label="Close modal">&times;</button>
+            </div>
+            <form id="student-form" class="modal-body">
+                <div class="field">
+                    <label for="name">Full Name <span class="req">*</span></label>
+                    <input id="name" name="name" type="text" placeholder="e.g. Juan Dela Cruz" maxlength="100" required>
+                </div>
+                <div class="modal-grid">
+                    <div class="field">
+                        <label for="course">Course <span class="req">*</span></label>
+                        <input id="course" name="course" type="text" placeholder="e.g. BSIT" maxlength="100" required>
+                    </div>
+                    <div class="field">
+                        <label for="yearLevel">Year Level <span class="req">*</span></label>
+                        <input id="yearLevel" name="yearLevel" type="number" min="1" max="5" step="1" placeholder="1 - 5" required>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="email">Email Address <span class="req">*</span></label>
+                    <input id="email" name="email" type="email" placeholder="student@bmt.edu" required>
+                </div>
+                <p id="student-modal-error" class="status-banner error" hidden></p>
+                <div class="modal-footer">
+                    <button type="button" id="cancel-button" class="btn-outline" data-close-modal="student-modal">Cancel</button>
+                    <button type="submit" id="save-button" class="btn-primary">Add Student</button>
+                </div>
+                <p class="modal-footnote">Fields marked with * are required and saved to MongoDB.</p>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= TEACHER ADD / EDIT MODAL ================= -->
+    <div id="teacher-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="teacher-form-title" hidden>
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <span class="modal-icon teacher-tint" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+                    </span>
+                    <div>
+                        <h2 id="teacher-form-title">Add a teacher</h2>
+                        <p id="teacher-modal-sub" class="modal-sub">Register a teacher's department, subject handled, and email.</p>
+                    </div>
+                </div>
+                <button type="button" class="modal-close" data-close-modal="teacher-modal" aria-label="Close modal">&times;</button>
+            </div>
+            <form id="teacher-form" class="modal-body">
+                <div class="field">
+                    <label for="teacher-name">Full Name <span class="req">*</span></label>
+                    <input id="teacher-name" name="name" type="text" placeholder="e.g. Prof. Maria Santos" maxlength="100" required>
+                </div>
+                <div class="modal-grid">
+                    <div class="field">
+                        <label for="teacher-department">Department <span class="req">*</span></label>
+                        <input id="teacher-department" name="department" type="text" placeholder="e.g. College of Computer Studies" maxlength="100" required>
+                    </div>
+                    <div class="field">
+                        <label for="teacher-subject">Subject Handled <span class="req">*</span></label>
+                        <input id="teacher-subject" name="subject" type="text" placeholder="e.g. Elective 3 - Web & Mobile" maxlength="100" required>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="teacher-email">Email Address <span class="req">*</span></label>
+                    <input id="teacher-email" name="email" type="email" placeholder="teacher@bmt.edu" required>
+                </div>
+                <p id="teacher-modal-error" class="status-banner error" hidden></p>
+                <div class="modal-footer">
+                    <button type="button" id="teacher-cancel-button" class="btn-outline" data-close-modal="teacher-modal">Cancel</button>
+                    <button type="submit" id="teacher-save-button" class="btn-primary">Add Teacher</button>
+                </div>
+                <p class="modal-footnote">Fields marked with * are required and saved to MongoDB.</p>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= VIEW RECORD BY ID MODAL ================= -->
+    <div id="view-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="view-name" hidden>
+        <div class="modal-card modal-view">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <span id="view-avatar" class="row-avatar row-avatar-lg">BM</span>
+                    <div>
+                        <div class="view-title-row">
+                            <h2 id="view-name">Record Name</h2>
+                            <span id="view-badge" class="pill-tag">Tag</span>
+                        </div>
+                        <p id="view-subtitle" class="modal-sub">Subtitle</p>
+                    </div>
+                </div>
+                <button type="button" class="modal-close" data-close-modal="view-modal" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="detail-grid">
+                    <div class="detail-item detail-full">
+                        <span class="detail-label">RECORD ID</span>
+                        <code id="view-id" class="detail-id">-</code>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">EMAIL ADDRESS</span>
+                        <strong id="view-email">-</strong>
+                    </div>
+                    <div class="detail-item">
+                        <span id="view-extra-label" class="detail-label">SUBJECT HANDLED</span>
+                        <strong id="view-extra-value">-</strong>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">REGISTERED ON</span>
+                        <strong id="view-created">-</strong>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">LAST UPDATED</span>
+                        <strong id="view-updated">-</strong>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-outline" data-close-modal="view-modal">Close</button>
+                    <button type="button" id="view-edit-button" class="btn-primary">Edit Record</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= DELETE CONFIRMATION MODAL ================= -->
+    <div id="delete-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-title" hidden>
+        <div class="modal-card modal-delete">
+            <div class="delete-body">
+                <span class="delete-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </span>
+                <h2 id="delete-title">Remove record?</h2>
+                <p id="delete-desc" class="delete-desc">This record will be permanently removed from MongoDB.</p>
+                <p class="delete-warn">This action permanently deletes the record from MongoDB and cannot be undone.</p>
+                <div class="delete-actions">
+                    <button type="button" id="delete-keep-button" class="btn-outline" data-close-modal="delete-modal">Keep Record</button>
+                    <button type="button" id="delete-confirm-button" class="btn-danger">Delete</button>
+                </div>
+            </div>
+        </div>
     </div>
 </body>
 </html>
